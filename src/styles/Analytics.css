@@ -1,0 +1,95 @@
+.analytics-page {
+  width: 100%;
+}
+
+.analytics-title {
+  font-size: 26px;
+  font-weight: 600;
+  margin-bottom: 24px;
+}
+
+/* =========================
+   STATS
+========================= */
+.analytics-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.analytics-card {
+  border-radius: 16px;
+  padding: 22px;
+  color: #ffffff;
+}
+
+.analytics-icon {
+  font-size: 32px;
+  margin-bottom: 8px;
+  display: block;
+}
+
+.analytics-card p {
+  font-size: 14px;
+  opacity: 0.9;
+}
+
+.analytics-card h3 {
+  font-size: 32px;
+  font-weight: 700;
+}
+
+.analytics-card-blue {
+  background: linear-gradient(135deg, #6366f1, #4f46e5);
+}
+
+.analytics-card-purple {
+  background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+}
+
+.analytics-card-green {
+  background: linear-gradient(135deg, #22c55e, #16a34a);
+}
+
+/* =========================
+   CHARTS
+========================= */
+.analytics-charts-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+.analytics-chart-card {
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+}
+
+.analytics-chart-card h4 {
+  font-size: 16px;
+  margin-bottom: 16px;
+}
+
+/* =========================
+   LOADING
+========================= */
+.analytics-loading {
+  font-size: 14px;
+  color: #6b7280;
+}
+
+/* =========================
+   RESPONSIVE
+========================= */
+@media (max-width: 900px) {
+  .analytics-stats-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .analytics-charts-grid {
+    grid-template-columns: 1fr;
+  }
+}
