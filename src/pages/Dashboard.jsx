@@ -5,28 +5,24 @@ import "../styles/Dashboard.css";
 export default function Dashboard() {
   const navigate = useNavigate();
 
-  useEffect(() => {
-    const token = localStorage.getItem("token");
-    const user = JSON.parse(localStorage.getItem("user"));
+  // Auth check moved to ProtectedRoute component
 
-    if (!token || user?.role !== "admin") {
-      navigate("/");
-    }
-  }, [navigate]);
 
   const handleLogout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
-    navigate("/");
+    navigate("/login");
   };
 
   return (
     <div className="dashboard-root">
       {/* Navbar */}
       <header className="dashboard-navbar">
-        <h1 className="dashboard-navbar-title">
-          Straveda Auto Reply – Admin Panel
-        </h1>
+        <NavLink to="/dashboard" end className="dashboard-navbar-logo-link">
+          <h1 className="dashboard-navbar-title">
+            Straveda Auto Reply – Admin Panel
+          </h1>
+        </NavLink>
 
         <button
           className="dashboard-navbar-logout-btn"

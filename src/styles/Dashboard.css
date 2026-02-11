@@ -2,7 +2,8 @@
    ROOT
 ========================= */
 .dashboard-root {
-  min-height: 100vh;
+  height: 100vh;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
@@ -23,10 +24,21 @@
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
 }
 
+.dashboard-navbar-logo-link {
+  text-decoration: none;
+  color: inherit;
+  transition: opacity 0.2s;
+}
+
+.dashboard-navbar-logo-link:hover {
+  opacity: 0.9;
+}
+
 .dashboard-navbar-title {
   font-size: 20px;
   font-weight: 1000;
   letter-spacing: 0.3px;
+  margin: 0;
 }
 
 .dashboard-navbar-logout-btn {

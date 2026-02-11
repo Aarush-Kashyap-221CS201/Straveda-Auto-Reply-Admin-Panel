@@ -13,7 +13,7 @@ export default function AdminInfo() {
   useEffect(() => {
     const fetchAdmins = async () => {
       try {
-        const res = await fetch(`${BASE_URL}/users?role=admin`, {
+        const res = await fetch(`${BASE_URL}/users?role=super_admin`, {
           headers: {
             Authorization: `Bearer ${localStorage.getItem("token")}`,
           },

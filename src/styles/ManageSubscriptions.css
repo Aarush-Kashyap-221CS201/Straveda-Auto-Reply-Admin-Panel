@@ -2,10 +2,65 @@
   width: 100%;
 }
 
+.ms-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 28px;
+}
+
 .ms-title {
   font-size: 26px;
   font-weight: 700;
+}
+
+.ms-create-btn {
+  padding: 12px 20px;
+  border-radius: 8px;
+  border: none;
+  background: #6366f1;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.ms-create-btn:hover {
+  background: #4f46e5;
+}
+
+/* =========================
+   CREATE FORM
+========================= */
+.ms-create-form {
+  background: #ffffff;
+  border-radius: 18px;
+  padding: 28px;
   margin-bottom: 28px;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.08);
+  border-left: 6px solid #6366f1;
+}
+
+.ms-create-form h3 {
+  font-size: 20px;
+  margin-bottom: 20px;
+}
+
+.ms-create-form label {
+  display: block;
+  font-size: 13px;
+  color: #6b7280;
+  margin-top: 16px;
+  margin-bottom: 6px;
+}
+
+/* =========================
+   PLANS GRID
+========================= */
+.ms-plans-grid {
+  display: grid;
+  gap: 24px;
 }
 
 /* =========================
@@ -13,18 +68,20 @@
 ========================= */
 .ms-card {
   background: #ffffff;
-  border-radius: 18px;
-  padding: 28px;
-  margin-bottom: 22px;
-  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.08);
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+  position: relative;
 }
 
 .ms-card-0 {
   border-left: 6px solid #6366f1;
 }
+
 .ms-card-1 {
   border-left: 6px solid #22c55e;
 }
+
 .ms-card-2 {
   border-left: 6px solid #f59e0b;
 }
@@ -32,45 +89,90 @@
 .ms-card-header {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 18px;
+  gap: 10px;
+  margin-bottom: 14px;
 }
 
 .ms-icon {
-  font-size: 26px;
+  font-size: 20px;
 }
 
 .ms-card h3 {
-  font-size: 20px;
+  font-size: 18px;
+}
+
+/* =========================
+   STATS
+========================= */
+.ms-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 12px;
+  background: #f9fafb;
+  border-radius: 10px;
+}
+
+.ms-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ms-stat-label {
+  font-size: 11px;
+  color: #6b7280;
+  font-weight: 500;
+}
+
+.ms-stat-value {
+  font-size: 16px;
+  font-weight: 700;
+  color: #111827;
 }
 
 /* =========================
    CONTENT
 ========================= */
+.ms-section {
+  margin-bottom: 12px;
+}
+
 .ms-section label {
-  font-size: 13px;
+  font-size: 12px;
   color: #6b7280;
+  display: block;
+  margin-bottom: 4px;
 }
 
 .ms-section ul {
-  margin-top: 8px;
+  margin-top: 4px;
   padding-left: 18px;
 }
 
 .ms-section li {
-  margin-bottom: 6px;
+  margin-bottom: 4px;
+  font-size: 13.5px;
 }
 
 .ms-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 20px;
-  margin-top: 16px;
+  gap: 16px;
+  margin-top: 12px;
 }
 
 .ms-grid label {
-  font-size: 13px;
+  font-size: 12px;
   color: #6b7280;
+  display: block;
+  margin-bottom: 4px;
+}
+
+.ms-grid p {
+  font-weight: 600;
+  font-size: 14.5px;
 }
 
 /* =========================
@@ -83,6 +185,7 @@
   border-radius: 8px;
   border: 1px solid #d1d5db;
   font-size: 14px;
+  font-family: inherit;
 }
 
 .ms-title-input {
@@ -94,17 +197,22 @@
    ACTIONS
 ========================= */
 .ms-actions {
-  margin-top: 20px;
+  margin-top: 16px;
   display: flex;
-  gap: 12px;
+  gap: 8px;
+  flex-wrap: nowrap;
 }
 
 .ms-btn {
-  padding: 10px 18px;
-  border-radius: 8px;
+  flex: 1;
+  padding: 8px 12px;
+  border-radius: 6px;
   border: none;
   cursor: pointer;
   font-weight: 600;
+  font-size: 13px;
+  transition: all 0.2s;
+  white-space: nowrap;
 }
 
 .ms-edit {
@@ -112,13 +220,80 @@
   color: #ffffff;
 }
 
+.ms-edit:hover {
+  background: #4f46e5;
+}
+
 .ms-save {
   background: #22c55e;
   color: #ffffff;
 }
 
+.ms-save:hover {
+  background: #16a34a;
+}
+
 .ms-cancel {
-  background: red;
+  background: #6b7280;
+  color: #ffffff;
+}
+
+.ms-cancel:hover {
+  background: #4b5563;
+}
+
+.ms-duplicate {
+  background: #f59e0b;
+  color: #ffffff;
+}
+
+.ms-duplicate:hover {
+  background: #d97706;
+}
+
+.ms-delete {
+  background: #ef4444;
+  color: #ffffff;
+}
+
+.ms-delete:hover {
+  background: #dc2626;
+}
+
+/* =========================
+   DELETE CONFIRMATION
+========================= */
+.ms-delete-confirm {
+  margin-top: 16px;
+  padding: 16px;
+  background: #fef2f2;
+  border-radius: 12px;
+  border: 2px solid #ef4444;
+}
+
+.ms-delete-confirm p {
+  color: #991b1b;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+
+.ms-delete-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.ms-delete-yes {
+  background: #ef4444;
+  color: #ffffff;
+  padding: 8px 16px;
+  border-radius: 6px;
+  border: none;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.ms-delete-yes:hover {
+  background: #dc2626;
 }
 
 /* =========================
@@ -134,4 +309,5 @@
   border-radius: 10px;
   font-size: 14px;
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+  z-index: 1000;
 }

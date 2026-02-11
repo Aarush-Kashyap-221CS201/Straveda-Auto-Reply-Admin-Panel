@@ -12,32 +12,44 @@
    STATS
 ========================= */
 .analytics-stats-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 16px;
-  margin-bottom: 28px;
+  display: flex;
+  gap: 8px;
+  margin-bottom: 24px;
 }
 
 .analytics-card {
-  border-radius: 16px;
-  padding: 22px;
+  flex: 1;
+  min-width: 0;
+  border-radius: 10px;
+  padding: 10px 4px;
   color: #ffffff;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+
+.analytics-card h3 {
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.1;
+  margin: 4px 0;
 }
 
 .analytics-icon {
-  font-size: 32px;
-  margin-bottom: 8px;
+  font-size: 20px;
+  margin-bottom: 2px;
   display: block;
 }
 
 .analytics-card p {
-  font-size: 14px;
+  font-size: 10px;
   opacity: 0.9;
-}
-
-.analytics-card h3 {
-  font-size: 32px;
-  font-weight: 700;
+  white-space: nowrap;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1px;
 }
 
 .analytics-card-blue {
@@ -52,6 +64,22 @@
   background: linear-gradient(135deg, #22c55e, #16a34a);
 }
 
+.analytics-card-teal {
+  background: linear-gradient(135deg, #14b8a6, #0d9488);
+}
+
+.analytics-card-red {
+  background: linear-gradient(135deg, #ef4444, #dc2626);
+}
+
+.analytics-card-yellow {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+}
+
+.analytics-card-gray {
+  background: linear-gradient(135deg, #6b7280, #4b5563);
+}
+
 /* =========================
    CHARTS
 ========================= */
@@ -59,6 +87,7 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 20px;
+  margin-bottom: 28px;
 }
 
 .analytics-chart-card {
@@ -70,7 +99,9 @@
 
 .analytics-chart-card h4 {
   font-size: 16px;
+  font-weight: 600;
   margin-bottom: 16px;
+  color: #111827;
 }
 
 /* =========================
@@ -79,6 +110,8 @@
 .analytics-loading {
   font-size: 14px;
   color: #6b7280;
+  padding: 40px;
+  text-align: center;
 }
 
 /* =========================

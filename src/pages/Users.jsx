@@ -5,12 +5,20 @@ const BASE_URL = import.meta.env.VITE_BASE_URL;
 
 export default function Users() {
   /* =========================
+     TABS STATE
+  ========================= */
+  const [activeTab, setActiveTab] = useState("all"); // "all", "tenant_admin", "user", "staff_view"
+  const [selectedTenant, setSelectedTenant] = useState(null);
+
+  /* =========================
      TABLE STATE
   ========================= */
   const [users, setUsers] = useState([]);
   const [totalCount, setTotalCount] = useState(0);
   const [tableLoading, setTableLoading] = useState(true);
   const [subscriptionMap, setSubscriptionMap] = useState({});
+  const [allSubscriptions, setAllSubscriptions] = useState([]);
+  const [tenantMap, setTenantMap] = useState({}); // Map tenant IDs to names
 
   /* =========================
      METRICS STATE (GLOBAL)
@@ -18,6 +26,8 @@ export default function Users() {
   const [metricsLoading, setMetricsLoading] = useState(true);
   const [totalUsers, setTotalUsers] = useState(null);
   const [activeUsers, setActiveUsers] = useState(null);
+  const [filteredActiveCount, setFilteredActiveCount] = useState(0); // Active count for current filters
+  const [categoryTotalCount, setCategoryTotalCount] = useState(0); // Total count for current category (ignoring search active filters)
 
   /* =========================
      UI STATE
@@ -29,13 +39,41 @@ export default function Users() {
   const [page, setPage] = useState(1);
 
   /* =========================
+     FILTER STATE
+  ========================= */
+  const [filterPlan, setFilterPlan] = useState("");
+  const [filterTerm, setFilterTerm] = useState("");
+  const [filterStatus, setFilterStatus] = useState("");
+
+  /* =========================
+     FETCH SUBSCRIPTIONS
+  ========================= */
+  useEffect(() => {
+    const fetchSubscriptions = async () => {
+      try {
+        const res = await fetch(`${BASE_URL}/subscriptions`, {
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem("token")}`,
+          },
+        });
+        const data = await res.json();
+        setAllSubscriptions(data);
+      } catch (err) {
+        console.error("Failed to fetch subscriptions", err);
+      }
+    };
+
+    fetchSubscriptions();
+  }, []);
+
+  /* =========================
      FETCH METRICS (BACKGROUND)
   ========================= */
   useEffect(() => {
     const fetchMetrics = async () => {
       try {
         const res = await fetch(
-          `${BASE_URL}/users?role=user&limit=0`,
+          `${BASE_URL}/users?limit=0`, // Get stats for ALL users
           {
             headers: {
               Authorization: `Bearer ${localStorage.getItem("token")}`,
@@ -67,14 +105,40 @@ export default function Users() {
       setTableLoading(true);
 
       try {
-        const params = new URLSearchParams({
-          role: "user",
+        const queryParams = {
           page,
           limit: pageSize,
           sortKey,
           sortOrder,
           search,
-        });
+        };
+
+        // Dynamic Query based on Tab
+        if (activeTab === "tenant_admin") {
+          queryParams.role = "tenant_admin";
+        } else if (activeTab === "user") {
+          queryParams.role = "user";
+        } else if (activeTab === "staff_view" && selectedTenant) {
+          queryParams.tenantId = selectedTenant._id;
+          // Exclude the admin, only show staff
+          queryParams.role = "tenant_staff";
+        } else if (activeTab === "staff_list") {
+          // Show all staff members across all tenants
+          queryParams.role = "tenant_staff";
+        }
+
+        // Add filter parameters to backend query
+        if (filterPlan) {
+          queryParams.subscriptionId = filterPlan;
+        }
+        if (filterTerm) {
+          queryParams.subscriptionTerm = filterTerm;
+        }
+        if (filterStatus) {
+          queryParams.status = filterStatus;
+        }
+
+        const params = new URLSearchParams(queryParams);
 
         const res = await fetch(
           `${BASE_URL}/users?${params.toString()}`,
@@ -89,6 +153,54 @@ export default function Users() {
 
         setUsers(data.users);
         setTotalCount(data.total);
+
+
+        // Calculate active count from the full filtered dataset (IGNORING SEARCH)
+        // Build query params without pagination AND without search
+        // This ensures stats cards show "Total in Category" even when searching specific user
+        const activeCountParams = {}; // Empty init (no search)
+
+        // Add the same filters as main query
+        if (activeTab === "tenant_admin") {
+          activeCountParams.role = "tenant_admin";
+        } else if (activeTab === "user") {
+          activeCountParams.role = "user";
+        } else if (activeTab === "staff_view" && selectedTenant) {
+          activeCountParams.tenantId = selectedTenant._id;
+          activeCountParams.role = "tenant_staff";
+        } else if (activeTab === "staff_list") {
+          activeCountParams.role = "tenant_staff";
+        }
+
+        if (filterPlan) {
+          activeCountParams.subscriptionId = filterPlan;
+        }
+        if (filterTerm) {
+          activeCountParams.subscriptionTerm = filterTerm;
+        }
+        if (filterStatus) {
+          activeCountParams.status = filterStatus;
+        }
+
+        const activeParams = new URLSearchParams(activeCountParams);
+
+
+        const activeCountRes = await fetch(
+          `${BASE_URL}/users?${activeParams.toString()}&limit=0`,
+          {
+            headers: {
+              Authorization: `Bearer ${localStorage.getItem("token")}`,
+            },
+          }
+        );
+        const activeCountData = await activeCountRes.json();
+
+        // Use total from this un-searched query for the "Total in Category" stat
+        setCategoryTotalCount(activeCountData.total);
+
+        setFilteredActiveCount(
+          activeCountData.users.filter((u) => !u.isSuspended).length
+        );
       } catch (err) {
         console.error("Failed to fetch users", err);
       } finally {
@@ -97,7 +209,7 @@ export default function Users() {
     };
 
     fetchUsers();
-  }, [page, pageSize, sortKey, sortOrder, search]);
+  }, [page, pageSize, sortKey, sortOrder, search, activeTab, selectedTenant, filterPlan, filterTerm, filterStatus]);
 
   useEffect(() => {
     const fetchSubscriptions = async () => {
@@ -138,6 +250,87 @@ export default function Users() {
     fetchSubscriptions();
   }, [users]);
 
+  /* =========================
+     FETCH TENANT NAMES
+  ========================= */
+  useEffect(() => {
+    const fetchTenants = async () => {
+      const idsToFetch = [
+        ...new Set(
+          users
+            .map((u) => u.tenantId)
+            .filter((id) => id && !tenantMap[id])
+        ),
+      ];
+
+      if (idsToFetch.length === 0) return;
+
+      try {
+        const results = await Promise.all(
+          idsToFetch.map((id) =>
+            fetch(`${BASE_URL}/tenants/${id}`, {
+              headers: {
+                Authorization: `Bearer ${localStorage.getItem("token")}`,
+              },
+            }).then((res) => res.json())
+          )
+        );
+
+        const map = {};
+        results.forEach((tenant) => {
+          if (tenant && tenant._id) {
+            map[tenant._id] = tenant.name;
+          }
+        });
+
+        setTenantMap((prev) => ({ ...prev, ...map }));
+      } catch (err) {
+        console.error("Failed to fetch tenants", err);
+      }
+    };
+
+    fetchTenants();
+  }, [users]);
+
+
+  /* =========================
+     HELPER FUNCTIONS
+  ========================= */
+  const calculateStartDate = (validTill, term) => {
+    if (!validTill || !term) return null;
+    const endDate = new Date(validTill);
+    const startDate = new Date(endDate);
+
+    if (term === "monthly") {
+      startDate.setMonth(endDate.getMonth() - 1);
+    } else if (term === "yearly") {
+      startDate.setFullYear(endDate.getFullYear() - 1);
+    }
+
+    return startDate;
+  };
+
+  const calculateDaysRemaining = (validTill) => {
+    if (!validTill) return null;
+    const today = new Date();
+    const endDate = new Date(validTill);
+    const diffTime = endDate - today;
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    return diffDays;
+  };
+
+  const getDaysRemainingClass = (days) => {
+    if (days === null) return "";
+    if (days < 0) return "users-days-expired";
+    if (days < 7) return "users-days-critical";
+    if (days < 30) return "users-days-warning";
+    return "users-days-good";
+  };
+
+  /* =========================
+     FILTERED USERS (Removed - now handled by backend)
+  ========================= */
+  // Filters are now applied via backend API, so we use 'users' directly
 
   /* =========================
      DERIVED
@@ -168,7 +361,7 @@ export default function Users() {
   };
 
   /* =========================
-     SUSPEND / ACTIVATE
+     ACTIONS
   ========================= */
   const toggleSuspend = async (user) => {
     const action = user.isSuspended ? "activate" : "suspend";
@@ -204,28 +397,126 @@ export default function Users() {
     }
   };
 
+  const viewStaff = (adminUser) => {
+    // For tenant_admin, their tenantId field points to the Tenant document
+    // We need to filter staff by this tenantId
+    if (adminUser.tenantId) {
+      // tenantId might be populated as object or just ID string
+      const tId = typeof adminUser.tenantId === 'object' ? adminUser.tenantId._id : adminUser.tenantId;
+      setSelectedTenant({
+        _id: tId,
+        name: adminUser.name,
+        adminName: adminUser.name
+      });
+      setActiveTab("staff_view");
+      setPage(1);
+      setSearch(""); // Clear search when entering staff view
+    } else {
+      alert("This user is not associated with any tenant.");
+    }
+  };
+
+  const goBackToAdmins = () => {
+    setActiveTab("tenant_admin");
+    setSelectedTenant(null);
+    setPage(1);
+  };
+
+  const switchTab = (tab) => {
+    setActiveTab(tab);
+    setPage(1);
+    setSearch("");
+    // Clear filters when switching tabs
+    setFilterPlan("");
+    setFilterTerm("");
+    setFilterStatus("");
+  };
+
+  /* =========================
+     EXPORT TO CSV
+  ========================= */
+  const exportToCSV = () => {
+    const headers = ["Name", "Username", "Role", "Subscription", "Term", "Start Date", "End Date", "Days Remaining", "Status"];
+    const rows = users.map((u) => {
+      const startDate = calculateStartDate(u.validTill, u.subscriptionTerm);
+      const daysRemaining = calculateDaysRemaining(u.validTill);
+
+      return [
+        u.name,
+        u.username,
+        u.role,
+        u.subscriptionId ? subscriptionMap[u.subscriptionId] || "Loading..." : "—",
+        u.subscriptionTerm || "—",
+        startDate ? startDate.toLocaleDateString() : "—",
+        u.validTill ? new Date(u.validTill).toLocaleDateString() : "—",
+        daysRemaining !== null ? daysRemaining : "—",
+        u.isSuspended ? "Suspended" : "Active"
+      ];
+    });
+
+    const csvContent = [
+      headers.join(","),
+      ...rows.map(row => row.map(cell => `"${cell}"`).join(","))
+    ].join("\n");
+
+    const blob = new Blob([csvContent], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `users-export-${new Date().toISOString().split("T")[0]}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   /* =========================
      RENDER
   ========================= */
   return (
     <div className="users-page">
-      <h2 className="users-title">Registered Users</h2>
+      <div className="users-header-row">
+        {activeTab === "staff_view" ? (
+          <div className="users-drilldown-header">
+            <button className="users-back-btn" onClick={goBackToAdmins}>
+              ← Back
+            </button>
+            <h2 className="users-title">
+              Staff for: <span className="highlight-tenant">{selectedTenant?.adminName}</span>
+            </h2>
+          </div>
+        ) : (
+          <h2 className="users-title">User Management</h2>
+        )}
+      </div>
 
-      {/* Stats (Independent) */}
+      {/* Stats (Dynamic based on current view/filters) */}
       <div className="users-stats">
         <div className="users-stat-card users-stat-total">
-          <p>Total Users</p>
-          <h3>{metricsLoading ? "—" : totalUsers}</h3>
+          <p>Total {activeTab === "tenant_admin" ? "Admins" : activeTab === "staff_view" ? "Staff" : activeTab === "staff_list" ? "Staff" : "Users"}</p>
+          <h3>{tableLoading ? "—" : categoryTotalCount}</h3>
         </div>
 
         <div className="users-stat-card users-stat-active">
-          <p>Active Users</p>
-          <h3>{metricsLoading ? "—" : activeUsers}</h3>
+          <p>Active</p>
+          <h3>{tableLoading ? "—" : filteredActiveCount}</h3>
         </div>
       </div>
 
       {/* Controls */}
       <div className="users-controls">
+        {/* View Switcher (Formerly Tabs) */}
+        {activeTab !== "staff_view" && (
+          <select
+            className="users-filter users-view-select"
+            value={activeTab}
+            onChange={(e) => switchTab(e.target.value)}
+          >
+            <option value="all">All Users</option>
+            <option value="tenant_admin">Business Owners</option>
+            <option value="user">Independent Users</option>
+            <option value="staff_list">Staff List</option>
+          </select>
+        )}
+
         <input
           className="users-search"
           placeholder="Search by name or username"
@@ -235,6 +526,44 @@ export default function Users() {
             setPage(1);
           }}
         />
+
+        <select
+          className="users-filter"
+          value={filterPlan}
+          onChange={(e) => setFilterPlan(e.target.value)}
+        >
+          <option value="">All Plans</option>
+          {allSubscriptions.map((sub) => (
+            <option key={sub._id} value={sub._id}>
+              {sub.name}
+            </option>
+          ))}
+        </select>
+
+        <select
+          className="users-filter"
+          value={filterTerm}
+          onChange={(e) => setFilterTerm(e.target.value)}
+        >
+          <option value="">All Terms</option>
+          <option value="monthly">Monthly</option>
+          <option value="yearly">Yearly</option>
+        </select>
+
+        <select
+          className="users-filter"
+          value={filterStatus}
+          onChange={(e) => setFilterStatus(e.target.value)}
+        >
+          <option value="">All Status</option>
+          <option value="active">Active</option>
+          <option value="expiring">Expiring Soon</option>
+          <option value="expired">Expired</option>
+        </select>
+
+        <button className="users-export-btn" onClick={exportToCSV}>
+          Export CSV
+        </button>
 
         <select
           className="users-page-size"
@@ -250,7 +579,7 @@ export default function Users() {
         </select>
       </div>
 
-      {/* Table (UNCHANGED UX) */}
+      {/* Table */}
       <div className="users-table-wrapper">
         <table className="users-table">
           <thead>
@@ -261,11 +590,21 @@ export default function Users() {
               <th onClick={() => handleSort("username")}>
                 Username <span className="users-sort-icon">{getSortIcon("username")}</span>
               </th>
+              <th>Role</th>
+              {(activeTab === "staff_list" || activeTab === "staff_view") && (
+                <th>Business/Tenant</th>
+              )}
               <th>
                 Subscription
               </th>
+              <th>
+                Term
+              </th>
               <th onClick={() => handleSort("validTill")}>
-                Valid Till <span className="users-sort-icon">{getSortIcon("validTill")}</span>
+                End Date <span className="users-sort-icon">{getSortIcon("validTill")}</span>
+              </th>
+              <th>
+                Days Left
               </th>
               <th onClick={() => handleSort("createdAt")}>
                 Created At <span className="users-sort-icon">{getSortIcon("createdAt")}</span>
@@ -278,57 +617,103 @@ export default function Users() {
           <tbody>
             {tableLoading ? (
               <tr>
-                <td colSpan="5" className="users-loading">Loading users...</td>
+                <td colSpan="11" className="users-loading">Loading users...</td>
               </tr>
             ) : users.length === 0 ? (
               <tr>
-                <td colSpan="5" className="users-empty">No users found</td>
+                <td colSpan="11" className="users-empty">No users found</td>
               </tr>
             ) : (
-              users.map((u) => (
-                <tr
-                  key={u._id}
-                  className={u.isSuspended ? "users-row-suspended" : ""}
-                >
-                  <td>{u.name}</td>
-                  <td>{u.username}</td>
-                  <td>
-                    {u.subscriptionId
-                      ? subscriptionMap[u.subscriptionId] || "Loading..."
-                      : "—"}
-                  </td>
+              users.map((u) => {
+                const startDate = calculateStartDate(u.validTill, u.subscriptionTerm);
+                const daysRemaining = calculateDaysRemaining(u.validTill);
 
-                  <td>
-                    {u.validTill
-                      ? new Date(u.validTill).toLocaleDateString()
-                      : "—"}
-                  </td>
-                  <td>{new Date(u.createdAt).toLocaleDateString()}</td>
-                  <td>
-                    <span
-                      className={
-                        u.isSuspended
-                          ? "users-status users-status-suspended"
-                          : "users-status users-status-active"
-                      }
-                    >
-                      {u.isSuspended ? "Suspended" : "Active"}
-                    </span>
-                  </td>
-                  <td>
-                    <button
-                      className={
-                        u.isSuspended
-                          ? "users-action-btn users-activate-btn"
-                          : "users-action-btn users-suspend-btn"
-                      }
-                      onClick={() => toggleSuspend(u)}
-                    >
-                      {u.isSuspended ? "Activate" : "Suspend"}
-                    </button>
-                  </td>
-                </tr>
-              ))
+                return (
+                  <tr
+                    key={u._id}
+                    className={u.isSuspended ? "users-row-suspended" : ""}
+                  >
+                    <td>{u.name}</td>
+                    <td>{u.username}</td>
+                    <td>
+                      <span className="users-role-badge">{u.role}</span>
+                    </td>
+                    {(activeTab === "staff_list" || activeTab === "staff_view") && (
+                      <td>
+                        {u.tenantId
+                          ? tenantMap[u.tenantId] || "Loading..."
+                          : "—"}
+                      </td>
+                    )}
+                    <td>
+                      {u.subscriptionId
+                        ? subscriptionMap[u.subscriptionId] || "Loading..."
+                        : "—"}
+                    </td>
+                    <td>
+                      {u.subscriptionTerm ? (
+                        <span className={`users-term-badge users-term-${u.subscriptionTerm}`}>
+                          {u.subscriptionTerm === "monthly" ? "Monthly" : "Yearly"}
+                        </span>
+                      ) : (
+                        "—"
+                      )}
+                    </td>
+                    <td>
+                      {u.validTill
+                        ? new Date(u.validTill).toLocaleDateString()
+                        : "—"}
+                    </td>
+                    <td>
+                      {daysRemaining !== null ? (
+                        <span className={`users-days-remaining ${getDaysRemainingClass(daysRemaining)}`}>
+                          {daysRemaining < 0 ? `Expired ${Math.abs(daysRemaining)}d ago` : `${daysRemaining} days`}
+                        </span>
+                      ) : (
+                        "—"
+                      )}
+                    </td>
+                    <td>{new Date(u.createdAt).toLocaleDateString()}</td>
+                    <td>
+                      <span
+                        className={
+                          u.isSuspended
+                            ? "users-status users-status-suspended"
+                            : "users-status users-status-active"
+                        }
+                      >
+                        {u.isSuspended ? "Suspended" : "Active"}
+                      </span>
+                    </td>
+                    <td>
+                      <div className="users-actions-row">
+                        {/* SUSPEND/ACTIVATE BUTTON (First) */}
+                        <button
+                          className={
+                            u.isSuspended
+                              ? "users-action-btn users-activate-btn"
+                              : "users-action-btn users-suspend-btn"
+                          }
+                          onClick={() => toggleSuspend(u)}
+                        >
+                          {u.isSuspended ? "Activate" : "Suspend"}
+                        </button>
+
+                        {/* VIEW STAFF BUTTON (Only for Tenant Admins, Second) */}
+                        {u.role === "tenant_admin" && (
+                          <button
+                            className="users-action-btn users-view-btn"
+                            onClick={() => viewStaff(u)}
+                            title="View Staff"
+                          >
+                            👥 Staff
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })
             )}
           </tbody>
         </table>
@@ -357,3 +742,4 @@ export default function Users() {
     </div>
   );
 }
+

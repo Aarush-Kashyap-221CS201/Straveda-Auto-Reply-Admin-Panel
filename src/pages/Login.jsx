@@ -16,7 +16,7 @@ export default function Login() {
     const token = localStorage.getItem("token");
     const user = JSON.parse(localStorage.getItem("user"));
 
-    if (token && user?.role === "admin") {
+    if (token && user?.role === "super_admin") {
       navigate("/dashboard");
     }
   }, [navigate]);
@@ -43,7 +43,7 @@ export default function Login() {
       }
 
       // 🚫 Admin-only check
-      if (data.user?.role !== "admin") {
+      if (data.user?.role !== "super_admin") {
         throw new Error("Access denied. Not an admin.");
       }
 
@@ -53,7 +53,7 @@ export default function Login() {
 
       // ✅ Navigate to dashboard
       navigate("/dashboard");
-    
+
     } catch (err) {
       setError(err.message);
     } finally {
